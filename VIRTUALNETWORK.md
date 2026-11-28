@@ -366,9 +366,9 @@ Cada VM necesita una NIC conectada a `br-swarm`.
 **¿Quitar la NIC NAT de la VM?** Muchas VMs tienen otra NIC con NAT (192.168.122.x en libvirt) para salir a internet. DDS anuncia **todas** las IPs de la máquina a los demás participantes, y el portátil intentará hablar con la VM por una 192.168.122.x que no puede alcanzar. El síntoma típico es que `ros2 topic list` ve los topics pero no llega ningún dato. Hay dos opciones:
 
 1. Instala todo lo necesario en la VM (pixi y el proyecto compilado), y luego deja solo la NIC de `br-swarm`. Es lo más sencillo.
-2. Mantén la NIC NAT y restringe Fast DDS a la subred 10.200.0.0/24 con un perfil XML. Esto es parte de la issue #8.
+2. Mantén la NIC NAT y restringe Fast DDS a la subred 10.200.0.0/24 con el perfil `config/fastdds_overlay.xml` (ver el README).
 
-Lo mismo pasa en el portátil: DDS anunciará también su IP del cable y la de `wg0`. Las VMs no pueden alcanzar ninguna de las dos, y Fast DDS suele acabar usando la que sí responde, pero si ves el síntoma anterior, el perfil de la issue #8 también lo resuelve.
+Lo mismo pasa en el portátil: DDS anunciará también su IP del cable y la de `wg0`. Las VMs no pueden alcanzar ninguna de las dos, y Fast DDS suele acabar usando la que sí responde, pero si ves el síntoma anterior, el perfil `config/fastdds_overlay.xml` también lo resuelve.
 
 **Dentro de cada VM:**
 
