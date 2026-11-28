@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Perfil de Fast DDS de ejemplo, opcional: restringe el tráfico UDP de DDS a las
+  interfaces del overlay VXLAN (10.200.0.0/24).
+
+  Para qué sirve: DDS anuncia a los demás participantes todas las IPs de la máquina.
+  Si una VM tiene además una NIC con NAT (192.168.122.x en libvirt), el portátil
+  intenta hablar con ella por una IP que no puede alcanzar, y el síntoma es que
+  `ros2 topic list` ve los topics pero `ros2 topic echo` no recibe datos
+  (VIRTUALNETWORK.md §1.5). Con este perfil, cada máquina solo anuncia y usa la IP
+  del overlay.
+
+  Cómo se activa (en cada terminal, antes de `pixi run …`):
+
+    export FASTDDS_DEFAULT_PROFILES_FILE="$PWD/config/fastdds_overlay.xml"
+
+  La lista blanca nombra las interfaces del overlay de las tres máquinas. Cada una
+  solo tiene alguna de ellas; las que no existen se ignoran:
+
+    - vxlan0    en el portátil (scripts/red-cliente.sh);
+    - br-swarm  en el host de la torre (scripts/red-servidor.sh), por si ejecuta nodos;
+    - ens3      en las VMs. Si en tu VM la NIC del overlay se llama de otra forma
+                (enp1s0…), cambia el nombre aquí. Compruébalo con `ip -br addr`:
+                es la que tiene la IP 10.200.0.x.
+
+  Activa el perfil solo con el overlay ya levantado. Si en una máquina no existe
+  ninguna de estas interfaces, Fast DDS escribe "All whitelist interfaces were
+  filtered out" y sus nodos no se comunican con nadie, ni siquiera con los de la
+  misma máquina.
+-->
+<dds xmlns="http://www.eprosima.com">
+  <profiles>
+    <transport_descriptors>
+      <!-- Memoria compartida entre procesos de la misma máquina, como sin perfil. -->
+      <transport_descriptor>
+        <transport_id>swarm_shm</transport_id>
+        <type>SHM</type>
+      </transport_descriptor>
+      <!-- UDP solo por las interfaces del overlay. -->
+      <transport_descriptor>
+        <transport_id>swarm_udp_overlay</transport_id>
+        <type>UDPv4</type>
+        <interfaceWhiteList>
+          <interface>vxlan0</interface>
+          <interface>br-swarm</interface>
+          <interface>ens3</interface>
+        </interfaceWhiteList>
+      </transport_descriptor>
+    </transport_descriptors>
+
+    <participant profile_name="swarm_overlay" is_default_profile="true">
+      <rtps>
+        <userTransports>
+          <transport_id>swarm_shm</transport_id>
+          <transport_id>swarm_udp_overlay</transport_id>
+        </userTransports>
+        <!-- Sin los transportes por defecto, que usarían todas las interfaces. -->
+        <useBuiltinTransports>false</useBuiltinTransports>
+      </rtps>
+    </participant>
+  </profiles>
+</dds>
