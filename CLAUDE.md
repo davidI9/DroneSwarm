@@ -4,6 +4,7 @@ Enjambre de drones simulados sobre ROS 2 / DDS que, sin coordinador central, rep
 
 - Vocabulario: `GLOSSARY.md`. Escribe código, issues y docs con esos términos.
 - Teoría (red DDS/VXLAN, CVT, fórmulas): `docs/teoria.md`.
+- Cómo levantar cada máquina: `README.md`. Montaje de la red, paso a paso: `VIRTUALNETWORK.md`.
 - Decisiones de arquitectura: `docs/adr/`.
 - Spec de implementación: issue #1 en GitHub.
 
@@ -15,13 +16,13 @@ Hechos el esqueleto de extremo a extremo (issue #2), la cobertura CVT (issue #3)
 - `swarm_drone`: `DroneController` y el nodo `drone_<id>`. El dron densifica el dominio (`src/domain.cpp`) y avanza hacia el centroide de su celda con el último estado conocido de cada vecino, a través de la capa de seguridad. Olvida a los vecinos que no publican en `neighbor_timeout`, proyecta su posición por dead reckoning y señala un `drone_id` duplicado, ante el que el nodo termina con error fatal. El nodo solo publica su estado, sin markers. Los tests usan el bus falso `test/fake_bus.hpp` y la mano de referencia `test/test_hand.hpp` (10 m, para que quepan 40 drones separados `r_safe`).
 - `swarm_client`: conversión de landmarks, mano falsa (estática o animada, abriendo y cerrando el puño; `pixi run fake-hand [static|animated]`), vista del enjambre (`SwarmView`, sin rclpy, y el nodo `swarm_view`; `pixi run swarm-view`) y la configuración de RViz2.
 
-Lo siguiente son las issues #7 y #8 (visión y despliegue).
+Hecha también la issue #8: el `README.md` explica el despliegue y el guion de la defensa, y `config/fastdds_overlay.xml` es el perfil de Fast DDS de ejemplo. Queda la issue #7 (visión), que probablemente no se haga: la mano falsa la sustituye.
 
 ## Despliegue
 
 - **Cliente** (portátil): nodo de visión (OpenCV + MediaPipe) o mano falsa, la vista del enjambre y RViz2.
 - **Servidor** (ordenador de torre): varias **VMs**, cada una con uno o varios drones. Cada dron es un proceso lanzado a mano en su propia terminal con `pixi run …` y su `drone_id` como parámetro. Sin contenedores ni orquestador.
-- La red de capa 2 (VXLAN) que une cliente y VMs la monta y la mantiene el usuario como parte de la asignatura. El código solo aporta un perfil de Fast DDS de ejemplo, opcional, para fijar la interfaz `vxlan0`.
+- La red de capa 2 (VXLAN) que une cliente y VMs la monta y la mantiene el usuario como parte de la asignatura. El código solo aporta un perfil de Fast DDS de ejemplo, opcional (`config/fastdds_overlay.xml`), que restringe DDS a las interfaces del overlay.
 - Middleware: Fast DDS (RMW por defecto de ROS 2).
 
 ## Contrato DDS
